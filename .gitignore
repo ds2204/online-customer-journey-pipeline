@@ -1,0 +1,12 @@
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+spark-warehouse/
+docs/template.html
+
+# personal resume drafts (not part of the project)
+*.pdf
+r.html
+r_ready.html
+r_v1.html

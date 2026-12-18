@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online customer journey pipeline</title>
+<meta name="claude:search" content="A portfolio results page for a data engineering project that stitches web and app clickstream with order data into customer journeys. It shows a tag coverage chart that catches a broken purchase tag, data quality gate results, identity stitching and BigQuery-style cost savings. Similar to an engineering project case study or pipeline monitoring readout.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#1f2327);--ink:light-dark(#0e0f10,#eef1f3);--mute:light-dark(#4a5258,#a7b0b7);--line:light-dark(#b7c0c7,#353b41);--red:#e8251a;--ok:light-dark(#1d6b3a,#5fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:28px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:36px 0;border-top:1px solid var(--line)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+a{color:inherit}.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+header{padding:28px 0 20px}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.readout{background:var(--panel);border:1px solid var(--line);padding:18px}
+h1{font-size:clamp(30px,4.4vw,48px);max-width:18ch;margin:6px 0 10px}
+.strips{display:grid;gap:10px}
+.strip{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
+.strip .big{font-size:30px}.strip p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+#tagchart{width:100%;height:260px;display:block}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="wrap">
+ <div class="note">Deepa Shenoy · Data engineering project · <a href="https://github.com/ds2204/online-customer-journey-pipeline">github.com/ds2204/online-customer-journey-pipeline</a></div>
+ <h1>A broken purchase tag hid 1 in 3 web orders for two days. The pipeline caught it.</h1>
+ <p style="max-width:70ch;margin:0 0 16px">This pipeline stitches web and app clickstream, order data and store pickups into one customer journey, then checks every run against the order system. When a tag release broke on Nov 18, web purchase-tag coverage fell from about 98% to 65%, and the alert fired on exactly those two days.</p>
+ <div class="top">
+  <div class="readout"><strong>Web purchase-tag coverage by day (tracked orders ÷ order-system orders)</strong>
+   <svg id="tagchart" role="img" aria-label="Daily web purchase-tag coverage, Nov 1 to 30, near 98% except Nov 18 and 19 at about 65%"></svg>
+   <div class="note">Red line: 95% alert threshold (rule TAG-001). Synthetic data, with defects planted on purpose so each check has something real to catch.</div>
+  </div>
+  <div class="strips" id="strips"></div>
+ </div>
+</header>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.step{background:var(--panel);border:1px solid var(--line);padding:12px}
+.step b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:17px}.step span{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section><div class="wrap">
+ <h2>How the data flows</h2>
+ <div class="flow">
+  <div class="step"><b>1 · Land</b><span>Web events (GA4-style nested JSON), app events (different schema), orders, BOPIS pickups, catalog. 418K raw events over 30 days.</span></div>
+  <div class="step"><b>2 · Bronze</b><span>Flatten nested fields, keep landing date, catch app schema drift (deviceType → device_type).</span></div>
+  <div class="step"><b>3 · Silver</b><span>Drop retry duplicates, re-date late events, stitch cookies and app IDs to customers, quarantine bad orders.</span></div>
+  <div class="step"><b>4 · Gold</b><span>Sessions, funnel, cart abandonment, cross-device buyers, BOPIS pickup times, revenue reconciliation, tag health.</span></div>
+  <div class="step"><b>5 · Serve</b><span>Quality gates stop bad runs; FastAPI serves journeys and metrics; Parquet lake partitioned by date.</span></div>
+ </div>
+ <p class="note">Orchestrated by an Airflow DAG (Composer-ready) and a local runner that calls the same tasks. Same stitching logic in DuckDB SQL and in PySpark (Dataproc-style), plus a Spark Structured Streaming job.</p>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--red);font-weight:600}
+</style>
+<section><div class="wrap">
+ <h2>12 of 12 quality gates pass on every run</h2>
+ <p style="max-width:70ch">Each gate compares what the pipeline found with what is expected, so a silent change in the data or the code turns a check red and stops the DAG before bad numbers reach a dashboard.</p>
+ <table class="stack"><thead><tr><th>Check</th><th>Status</th><th>What it found</th></tr></thead><tbody id="checks"></tbody></table>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.track{background:var(--bg);height:22px}.fill{height:100%;background:var(--ink)}.fill.hot{background:var(--red)}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section><div class="wrap two">
+ <div class="card"><h2>Stitching cut anonymous events by two thirds</h2>
+  <p>Any cookie or app ID that ever logged in is mapped to that customer, and the mapping is checked to be one device → one customer.</p>
+  <div class="bars" id="stitch"></div>
+  <p class="note" id="crossnote"></p></div>
+ <div class="card"><h2>The same answer from 99% less data</h2>
+  <p>BigQuery bills on bytes scanned. Partitioning by date and reading only needed columns returns the identical revenue figure.</p>
+  <div class="bars" id="cost"></div>
+  <p class="note">Measured on the local Parquet lake. <code>bigquery/run_on_bigquery.sh</code> loads the same table partitioned by date and clustered by customer into BigQuery and compares bytes with free dry runs.</p></div>
+</div></section>
+
+<style>.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.copy{float:right;min-height:36px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+pre{background:var(--panel);border:1px solid var(--line);padding:14px;font-size:14px}</style>
+<section><div class="wrap grid3">
+ <div class="card"><h2>Batch and streaming agree</h2><p>The PySpark batch job produces exactly the same 412,135 silver rows and 166,830 stitched rows as DuckDB. The Structured Streaming job (2-day watermark, checkpointed) processes the web feed in micro-batches and lands the same row count as batch.</p></div>
+ <div class="card"><h2>An API to retrieve the data</h2><p><code>GET /customers/{id}/journey</code>, <code>/metrics/funnel</code>, <code>/metrics/tag-health?alerts_only=true</code>, <code>/quality/latest</code>, <code>/health</code>. Built with FastAPI and covered by tests.</p></div>
+ <div class="card"><h2>Metadata and rules for every run</h2><p>Every rule (DQ-001 to DQ-006, TAG-001, TAG-002) lives in a registry with table, severity and owner. Each run writes run ID, table, row count and source to <code>etl_run_metadata</code>.</p></div>
+</div></section>
+
+<section><div class="wrap">
+ <h2>Run it in four commands</h2>
+ <button class="copy" id="cp" type="button">Copy</button>
+<pre id="cmds">pip install -r requirements.txt
+python pipeline/generate_data.py      # synthetic data with planted defects
+python run_pipeline.py                # bronze → silver → gold + 12 quality gates
+RUN_SPARK=1 pytest -q                 # 16 tests: pipeline, API, Spark parity</pre>
+ <p class="note">CI: a GitHub Actions workflow runs all four steps on every push and fails the build if any quality gate fails. All data is synthetic; no Home Depot data is used.</p>
+</div></section>
+
+<script>
+{
+const D={"tag": [{"d": "11-01", "v": 98.2}, {"d": "11-02", "v": 98.2}, {"d": "11-03", "v": 98.4}, {"d": "11-04", "v": 98.6}, {"d": "11-05", "v": 96.8}, {"d": "11-06", "v": 98.0}, {"d": "11-07", "v": 98.5}, {"d": "11-08", "v": 99.7}, {"d": "11-09", "v": 98.9}, {"d": "11-10", "v": 98.0}, {"d": "11-11", "v": 97.7}, {"d": "11-12", "v": 97.5}, {"d": "11-13", "v": 98.2}, {"d": "11-14", "v": 98.0}, {"d": "11-15", "v": 99.2}, {"d": "11-16", "v": 98.4}, {"d": "11-17", "v": 98.3}, {"d": "11-18", "v": 64.7}, {"d": "11-19", "v": 66.5}, {"d": "11-20", "v": 97.8}, {"d": "11-21", "v": 99.1}, {"d": "11-22", "v": 99.2}, {"d": "11-23", "v": 98.5}, {"d": "11-24", "v": 98.2}, {"d": "11-25", "v": 98.3}, {"d": "11-26", "v": 97.7}, {"d": "11-27", "v": 98.0}, {"d": "11-28", "v": 99.0}, {"d": "11-29", "v": 98.7}, {"d": "11-30", "v": 98.4}], "checks": [{"check": "Retry duplicates removed", "status": "PASS", "detail": "6,152 removed vs 6,152 planted"}, {"check": "Late-arriving events re-dated", "status": "PASS", "detail": "3,314 events landed a day late and were moved to their true event date"}, {"check": "App schema drift caught and handled", "status": "PASS", "detail": "deviceType renamed to device_type from dt=2026-11-21.jsonl; 0 null devices after fix"}, {"check": "Identity map is one device to one customer", "status": "PASS", "detail": "0 devices map to more than one customer"}, {"check": "Anonymous events attributed by stitching", "status": "PASS", "detail": "anonymous share 59.1% -> 18.7%"}, {"check": "Orders with null customer_id quarantined", "status": "PASS", "detail": "40 orders held for review"}, {"check": "Tracked revenue reconciles to order system", "status": "PASS", "detail": "$0.00 gap on matched orders"}, {"check": "Untracked online orders found (tag loss)", "status": "PASS", "detail": "432 orders in the order system with no tracked purchase event"}, {"check": "Phantom purchases flagged (test traffic)", "status": "PASS", "detail": "25 tracked purchases with no matching order"}, {"check": "Silver events unique on event key", "status": "PASS", "detail": "0 duplicate keys"}, {"check": "Broken purchase tag caught (TAG-001)", "status": "PASS", "detail": "alert fired on 2026-11-18, 2026-11-19 (web coverage fell to 64.7%); every other day stayed at or above 95%"}, {"check": "All 30 days present (freshness)", "status": "PASS", "detail": "30 event dates"}], "cost": {"query": "Online purchase revenue, last 7 days", "full_scan_bytes": 8646072, "partition_pruned_bytes": 2030231, "pruned_and_column_bytes": 63558, "bytes_reduction_pct": 99.3, "full_scan_seconds": 0.779, "optimized_seconds": 0.006, "same_answer": true, "revenue": 2485751.64}, "anon_before": 59.1, "anon_after": 18.7, "rows": {"bronze_web": 352008, "bronze_app": 66279, "bronze_orders": 14440, "silver_events": 412135, "silver_orders": 14440, "gold_sessions": 120000, "gold_revenue_recon": 30, "gold_tag_health": 60}, "cross": 0.1114};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strips=[["412K","silver events after deduping 6,152 retries and re-dating 3,314 late arrivals"],["12/12","quality gates passing, each tied to a planted defect"],["$0.00","revenue gap between tracked purchases and the order system on matched orders"],["99.3%","fewer bytes scanned for the same 7-day revenue answer"]];
+document.getElementById('strips').innerHTML=strips.map(([b,t])=>`<div class="strip"><div class="big">${b}</div><p>${t}</p></div>`).join('');
+document.getElementById('checks').innerHTML=D.checks.map(c=>`<tr><td>${esc(c.check)}</td><td class="${c.status==='PASS'?'pass':'fail'}">${esc(c.status)}</td><td>${esc(c.detail)}</td></tr>`).join('');
+const bar=(l,v,max,txt,hot)=>`<div class="bar"><span>${l}</span><div class="track"><div class="fill${hot?' hot':''}" style="width:${Math.max(0.6,v/max*100)}%"></div></div><span>${txt}</span></div>`;
+document.getElementById('stitch').innerHTML=bar('Before stitching',D.anon_before,100,D.anon_before+'%',true)+bar('After stitching',D.anon_after,100,D.anon_after+'%');
+document.getElementById('crossnote').textContent=`${(D.cross*100).toFixed(1)}% of buyers used both web and app before their first purchase, a journey only visible after stitching.`;
+const k=D.cost,mb=b=>(b/1e6).toFixed(b<1e6?2:1)+' MB';
+document.getElementById('cost').innerHTML=bar('Full table scan',k.full_scan_bytes,k.full_scan_bytes,mb(k.full_scan_bytes),true)+bar('Date partitions only',k.partition_pruned_bytes,k.full_scan_bytes,mb(k.partition_pruned_bytes))+bar('Partitions + columns',k.pruned_and_column_bytes,k.full_scan_bytes,mb(k.pruned_and_column_bytes));
+const svg=document.getElementById('tagchart');
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,L=40,R=12,T=14,B=26,lo=55,hi=100;
+ const x=i=>L+i*(W-L-R)/(D.tag.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ let s='';for(const v of [60,70,80,90,100])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${v}%</text>`;
+ s+=`<line x1="${L}" x2="${W-R}" y1="${y(95)}" y2="${y(95)}" stroke="#e8251a" stroke-dasharray="5 4"/>`;
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${D.tag.map((p,i)=>x(i)+','+y(p.v)).join(' ')}"/>`;
+ D.tag.forEach((p,i)=>{const a=p.v<95;s+=`<circle cx="${x(i)}" cy="${y(p.v)}" r="${a?5:2.5}" fill="${a?'#e8251a':'var(--ink)'}"><title>Nov ${p.d.slice(3)}: ${p.v}%</title></circle>`;if(i%7===0)s+=`<text x="${x(i)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mute)">Nov ${+p.d.slice(3)}</text>`});
+ const m=D.tag.findIndex(p=>p.v<95);if(m>=0)s+=`<text x="${x(m)+10}" y="${y(D.tag[m].v)+4}" font-size="13" fill="#e8251a" font-weight="600">Broken tag: ${D.tag[m].v}% and ${D.tag[m+1].v}%</text>`;
+ svg.innerHTML=s};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('cmds').textContent);e.target.textContent='Copied'}catch(_){e.target.textContent='Select and copy'}});
+}
+</script>
+</body></html>

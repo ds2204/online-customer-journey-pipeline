@@ -1,0 +1,22 @@
+name: pipeline-ci
+on:
+  push:
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -r requirements.txt
+      - name: Generate data
+        run: python pipeline/generate_data.py
+      - name: Run pipeline (fails the build if any quality gate fails)
+        run: python run_pipeline.py
+      - name: Cost benchmark
+        run: python pipeline/cost_benchmark.py
+      - name: Tests (pipeline, API, Spark parity)
+        run: RUN_SPARK=1 pytest -q

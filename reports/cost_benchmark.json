@@ -1,0 +1,11 @@
+{
+  "query": "Online purchase revenue, last 7 days",
+  "full_scan_bytes": 8650847,
+  "partition_pruned_bytes": 2030226,
+  "pruned_and_column_bytes": 63619,
+  "bytes_reduction_pct": 99.3,
+  "full_scan_seconds": 0.883,
+  "optimized_seconds": 0.006,
+  "same_answer": true,
+  "revenue": 2485751.64
+}

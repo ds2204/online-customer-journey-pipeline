@@ -1,0 +1,10 @@
+[
+  {"rule_id": "DQ-001", "table": "stg_events", "rule": "Drop client retry duplicates on (platform, device_id, session_id, event_name, event_ts, sku)", "severity": "block", "owner": "online-data-eng"},
+  {"rule_id": "DQ-002", "table": "stg_events", "rule": "Re-date late-arriving events to their true event date (watermark 2 days)", "severity": "warn", "owner": "online-data-eng"},
+  {"rule_id": "DQ-003", "table": "bronze_app", "rule": "Detect schema drift against the landing-file contract; coalesce renamed fields", "severity": "block", "owner": "online-data-eng"},
+  {"rule_id": "DQ-004", "table": "identity_map", "rule": "Each device id maps to exactly one customer id", "severity": "block", "owner": "online-data-eng"},
+  {"rule_id": "DQ-005", "table": "silver_orders", "rule": "Quarantine orders with a null customer_id instead of dropping them", "severity": "warn", "owner": "online-data-eng"},
+  {"rule_id": "DQ-006", "table": "gold_revenue_recon", "rule": "Tracked purchase revenue equals order-system revenue on matched orders ($0.00 tolerance)", "severity": "block", "owner": "online-data-eng"},
+  {"rule_id": "TAG-001", "table": "gold_tag_health", "rule": "Daily purchase-tag coverage (tracked / order-system orders) must stay at or above 95% per platform", "severity": "alert", "owner": "site-analytics"},
+  {"rule_id": "TAG-002", "table": "gold_revenue_recon", "rule": "Tracked purchases with no matching order (test or bot traffic) are flagged and excluded", "severity": "warn", "owner": "site-analytics"}
+]

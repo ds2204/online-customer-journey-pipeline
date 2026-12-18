@@ -1,0 +1,168 @@
+{
+  "bronze_web_rows": 352008,
+  "bronze_app_rows": 66279,
+  "schema_drift": [
+    {
+      "file": "dt=2026-11-21.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": []
+    },
+    {
+      "file": "dt=2026-11-22.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-23.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-24.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-25.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-26.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-27.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-28.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-29.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    },
+    {
+      "file": "dt=2026-11-30.jsonl",
+      "added": [
+        "device_type"
+      ],
+      "removed": [
+        "deviceType"
+      ]
+    }
+  ],
+  "run_id": "run_20261218T170700",
+  "row_counts": {
+    "bronze_web": 352008,
+    "bronze_app": 66279,
+    "bronze_orders": 14440,
+    "silver_events": 412135,
+    "silver_orders": 14440,
+    "gold_sessions": 120000,
+    "gold_revenue_recon": 30,
+    "gold_tag_health": 60
+  },
+  "quality": [
+    {
+      "check": "Retry duplicates removed",
+      "status": "PASS",
+      "detail": "6,152 removed vs 6,152 planted"
+    },
+    {
+      "check": "Late-arriving events re-dated",
+      "status": "PASS",
+      "detail": "3,314 events landed a day late and were moved to their true event date"
+    },
+    {
+      "check": "App schema drift caught and handled",
+      "status": "PASS",
+      "detail": "deviceType renamed to device_type from dt=2026-11-21.jsonl; 0 null devices after fix"
+    },
+    {
+      "check": "Identity map is one device to one customer",
+      "status": "PASS",
+      "detail": "0 devices map to more than one customer"
+    },
+    {
+      "check": "Anonymous events attributed by stitching",
+      "status": "PASS",
+      "detail": "anonymous share 59.1% -> 18.7%"
+    },
+    {
+      "check": "Orders with null customer_id quarantined",
+      "status": "PASS",
+      "detail": "40 orders held for review"
+    },
+    {
+      "check": "Tracked revenue reconciles to order system",
+      "status": "PASS",
+      "detail": "$0.00 gap on matched orders"
+    },
+    {
+      "check": "Untracked online orders found (tag loss)",
+      "status": "PASS",
+      "detail": "432 orders in the order system with no tracked purchase event"
+    },
+    {
+      "check": "Phantom purchases flagged (test traffic)",
+      "status": "PASS",
+      "detail": "25 tracked purchases with no matching order"
+    },
+    {
+      "check": "Silver events unique on event key",
+      "status": "PASS",
+      "detail": "0 duplicate keys"
+    },
+    {
+      "check": "Broken purchase tag caught (TAG-001)",
+      "status": "PASS",
+      "detail": "alert fired on 2026-11-18, 2026-11-19 (web coverage fell to 64.7%); every other day stayed at or above 95%"
+    },
+    {
+      "check": "All 30 days present (freshness)",
+      "status": "PASS",
+      "detail": "30 event dates"
+    }
+  ],
+  "runtime_seconds": 2.9
+}
